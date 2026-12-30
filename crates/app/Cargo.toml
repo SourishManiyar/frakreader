@@ -1,0 +1,26 @@
+[package]
+name = "frakreader"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "frakreader"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+frakreader-model.workspace = true
+frakreader-analysis.workspace = true
+frakreader-pdf.workspace = true
+frakreader-render.workspace = true
+frakreader-store.workspace = true
+iced.workspace = true
+rfd.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+dbus.workspace = true

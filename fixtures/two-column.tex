@@ -1,0 +1,80 @@
+% Two columns: headings start mid-page, and an equation number sits at the
+% right edge of the left column, next to text of the right column.
+\documentclass[twocolumn]{article}
+\usepackage{amsthm,amsmath}
+\ifdefined\withlinks \usepackage{hyperref} \fi
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\title{Walks on a short ladder}
+\author{A fixture for PiDF}
+\date{}
+\begin{document}
+\maketitle
+\section{Setting}\label{sec:setting}
+A ladder has two rails and $m$ rungs. A walker starts at the bottom of the left
+rail and at each step moves up one rung or crosses to the other rail. We never
+allow two crossings in a row, so a walk is a sequence of moves in which every
+crossing is followed by a step upwards or by the end of the walk.
+
+Write $W_m$ for the number of walks that end on rung $m$ immediately after a
+step upwards. We set $W_0 = 1$ by convention. The aim of this note is to compute
+$W_m$ in two ways and to compare the answers.
+
+\begin{theorem}\label{thm:count}
+For every $m \ge 1$ the number of walks satisfies
+\begin{equation}\label{eq:count}
+  W_m = 2 W_{m-1}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Before the last step upwards the walker either crosses or does not. Both choices
+are open, whatever happened below that rung, since the previous move was a step
+upwards. This gives two walks for every shorter walk.
+\end{proof}
+
+\section{Consequences}\label{sec:consequences}
+\begin{corollary}\label{cor:power}
+We have $W_m = 2^m$ for all $m \ge 0$.
+\end{corollary}
+\begin{proof}
+Iterate \eqref{eq:count} and use $W_0 = 1$.
+\end{proof}
+
+The same count can be read off from the set of rungs at which the walker
+crosses. Each rung is either used for a crossing or not, and the choices do not
+interact with each other. A walk is therefore the same thing as a subset of the
+rungs below the last one, and we recover Corollary~\ref{cor:power}.
+
+\subsection{A variant with rest days}
+Suppose that the walker may also rest on a rung, at most once per rung, and only
+before deciding whether to cross. Let $R_m$ be the number of such walks.
+
+\begin{proposition}\label{prop:rest}
+The numbers $R_m$ satisfy
+\begin{equation}\label{eq:rest}
+  R_m = 4 R_{m-1}, \qquad R_0 = 1 .
+\end{equation}
+\end{proposition}
+\begin{proof}
+As in the proof of Theorem~\ref{thm:count}, the choices at each rung are
+independent. There are now two of them: whether to rest and whether to cross.
+\end{proof}
+
+Comparing \eqref{eq:rest} with \eqref{eq:count} shows that $R_m = W_m^2$. We do
+not know a direct bijection between walks with rest days and pairs of walks
+without them, although Section~\ref{sec:setting} suggests one. A longer
+discussion of ladders is in \cite[Section 2]{ladder}.
+
+\section{Longer ladders}
+Everything above extends to ladders with three rails, with one change. A
+crossing from the middle rail can go left or right, so the number of choices at a
+rung depends on the rail. The counts then satisfy a system of two linear
+recurrences instead of one, and Theorem~\ref{thm:count} no longer applies
+directly.
+
+\begin{thebibliography}{9}
+\bibitem{ladder} A. Nobody, \emph{An invented survey of ladders}, Imaginary
+Press, 2021.
+\end{thebibliography}
+\end{document}

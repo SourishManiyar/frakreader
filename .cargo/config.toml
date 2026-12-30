@@ -1,0 +1,3 @@
+# Where development builds find PDFium. Installed copies look beside the program.
+[env]
+FRAKREADER_PDFIUM = { value = "vendor/pdfium/lib/libpdfium.so", relative = true }

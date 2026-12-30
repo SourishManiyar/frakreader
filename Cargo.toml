@@ -1,0 +1,36 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.9.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+frakreader-model = { path = "crates/model" }
+frakreader-pdf = { path = "crates/pdf" }
+frakreader-render = { path = "crates/render" }
+frakreader-analysis = { path = "crates/analysis" }
+frakreader-store = { path = "crates/store" }
+
+# Exact pins. Upgrade deliberately.
+pdfium-render = { version = "=0.9.8", default-features = false, features = ["pdfium_8179", "thread_safe"] }
+iced = { version = "=0.14.0", default-features = false, features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "x11", "wayland", "advanced"] }
+# With its own copy of SQLite, so that every system has the same, tested one.
+rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
+# The desktop's own file dialog, through the XDG portal. It adds 72 KB.
+rfd = { version = "=0.17.2", default-features = false, features = ["xdg-portal"] }
+# For the print dialog. It uses the system's libdbus and adds 0.1 MB.
+dbus = { version = "=0.9.12", default-features = false }
+blake3 = { version = "=1.8.9", default-features = false, features = ["std"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

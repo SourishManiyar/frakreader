@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=frakreader
+GenericName=PDF Reader
+Comment=Read maths papers and follow their references
+Exec=frakreader %F
+TryExec=frakreader
+Icon=frakreader
+Terminal=false
+StartupNotify=true
+StartupWMClass=frakreader
+Categories=Office;Viewer;
+Keywords=pdf;reader;paper;maths;
+MimeType=application/pdf;
