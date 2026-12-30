@@ -183,6 +183,28 @@ fn table(bytes: &[u8], list: usize) -> Option<(Places, Option<usize>)> {
     }
 }
 
+/// Whether this names ways to pack that exist, but for the one that is known here. Another name is a damaged
+/// one, and a program that comes across it makes a list of its own.
+fn is_other_packing(filter: &[u8]) -> bool {
+    const OTHERS: [&[u8]; 9] = [
+        b"ASCIIHexDecode",
+        b"AHx",
+        b"ASCII85Decode",
+        b"A85",
+        b"LZWDecode",
+        b"LZW",
+        b"RunLengthDecode",
+        b"FlateDecode",
+        b"Crypt",
+    ];
+    let names = filter.trim_ascii();
+    let names = names.strip_prefix(b"[").unwrap_or(names);
+    let names = names.strip_suffix(b"]").unwrap_or(names);
+    let mut names = names.split(|byte| *byte == b'/');
+    names.next().is_some_and(|own| own.trim_ascii().is_empty())
+        && names.all(|own| OTHERS.contains(&own.trim_ascii()))
+}
+
 /// The same for one that is a stream.
 fn stream(bytes: &[u8], list: usize) -> Option<(Places, Option<usize>)> {
     const LONGEST: usize = 1 << 26;
@@ -209,8 +231,10 @@ fn stream(bytes: &[u8], list: usize) -> Option<(Places, Option<usize>)> {
     let unpacked = match value(b"/Filter").map(<[u8]>::trim_ascii) {
         Some(b"/FlateDecode" | b"[/FlateDecode]") => unpack(data, LONGEST)?,
         None => data.to_vec(),
-        // Not known here.
-        Some(_) => {
+        Some(other) => {
+            if !is_other_packing(other) {
+                return None;
+            }
             return Some((
                 vec![(number_at(bytes, list), 0, Place::At(list as u64))],
                 before,
@@ -324,7 +348,7 @@ fn is_sound(dictionary: &[u8], stream: &[u8]) -> bool {
         filter,
         Some(b"/FlateDecode" | b"[/FlateDecode]" | b"[ /FlateDecode ]")
     ) {
-        return true;
+        return filter.is_none_or(is_other_packing);
     }
     let data = find(stream, b"stream").map_or(&[][..], |at| &stream[at + 6..]);
     let data = data.strip_prefix(b"\r").unwrap_or(data);
@@ -1388,6 +1412,17 @@ mod tests {
                 bad[at] = if bad[at] == b'1' { b'2' } else { b'1' };
                 assert!(!are_places_right(&bad), "{name}: one place");
             }
+        }
+        // Packed in a way that is no way at all, and in one that is only not known here.
+        let good = read("links-linked.pdf");
+        let list = good.windows(5).rposition(|own| own == b"/XRef").unwrap();
+        let at = list + find(&good[list..], b"/FlateDecode").unwrap();
+        for (name, is_right) in [(b"/FlateDecpde", false), (b"/LZWDecode  ", true)] {
+            let mut own = good.clone();
+            own[at..at + name.len()].copy_from_slice(name);
+            assert_eq!(are_places_right(&own), is_right, "{}", name.escape_ascii());
+            let dictionary = [b"<</Filter", &name[..], b">>"].concat();
+            assert_eq!(is_sound(&dictionary, b"stream\nabc"), is_right);
         }
         // As we write it ourselves: nothing between the number and the next name.
         let mut added = read("outline-type3.pdf");

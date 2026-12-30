@@ -89,6 +89,11 @@ paper that others must not see: its number on arXiv is best, if it has one.
 What you save in frakreader is in `~/.local/share/frakreader`: highlights, corrections, open tabs and settings. Nothing removes that
 folder but you.
 
+## Contributors
+
+- [SourishManiyar](https://github.com/SourishManiyar)
+- [Claude](https://claude.com/claude-code), by Anthropic
+
 ## License
 
 [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), as you choose. Pages are drawn by [PDFium](https://pdfium.googlesource.com/pdfium/),
