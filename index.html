@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>frakreader: an app for reading papers</title>
+<meta name="description" content="frakreader shows you the theorem, equation or paper behind every reference, even in PDFs without links. For Linux.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="icon.png">
+<style>
+@font-face { font-family: Inter; src: url(fonts/inter-regular.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: Inter; src: url(fonts/inter-medium.woff2) format("woff2"); font-weight: 500 700; font-display: swap }
+@font-face { font-family: "Noto Serif Cut"; src: url(fonts/serif-bold.woff2) format("woff2"); font-weight: 700; font-display: swap }
+
+/* The greys are those of the app, the green is that of the logo. */
+:root {
+  --back: #f3f4f7; --panel: #fafbfc; --raised: #ffffff; --ink: #1f232b; --soft: #616876; --line: #dfe2e8;
+  --edge: #7e8490; --green: #1d4e47; --on-green: #ffffff; --deep: #153a35;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --back: #1b1d22; --panel: #202329; --raised: #2a2d35; --ink: #e3e5ea; --soft: #9aa1af; --line: #32363f;
+    --edge: #7b818d; --green: #9cc4b4; --on-green: #15211e; --deep: #b5d6c9;
+  }
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--back); color: var(--ink); font: 400 1.0625rem/1.6 Inter, system-ui, sans-serif }
+a { color: var(--green); text-underline-offset: .2em }
+a:hover { color: var(--deep) }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 6px }
+.wide { max-width: 71rem; margin: 0 auto; padding: 0 1.5rem }
+.skip { position: absolute; left: -99rem }
+.skip:focus { left: 1rem; top: 1rem; z-index: 1; background: var(--raised); padding: .5rem 1rem }
+
+header .wide { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding-top: 1rem; padding-bottom: 1rem }
+header .name { display: flex; align-items: center; gap: .8rem; margin-right: auto; font-size: 1.25rem; font-weight: 500 }
+nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem }
+nav a { display: block; padding: .5rem 0; color: var(--ink); text-decoration: none }
+nav a:hover { color: var(--green); text-decoration: underline }
+
+h1, h2 { font-family: "Noto Serif Cut", Georgia, serif; font-weight: 700; line-height: 1.2; text-wrap: balance; margin: 0 }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem) }
+h2 { font-size: clamp(1.45rem, 3vw, 1.9rem) }
+p { margin: .9rem 0 0; max-width: 40rem; text-wrap: pretty }
+.top { padding-top: 3rem; padding-bottom: 4rem }
+.lead { font-size: 1.25rem; line-height: 1.5 }
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: 1.75rem 0 2.75rem }
+.button { display: inline-block; padding: .75rem 1.4rem; border-radius: 10px; background: var(--green); color: var(--on-green); font-weight: 500; text-decoration: none }
+.button:hover { background: var(--deep); color: var(--on-green) }
+.soft { color: var(--soft) }
+
+picture, img { display: block }
+img { max-width: 100%; height: auto }
+.shot img { width: 100%; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 34px rgb(20 30 40 / .13) }
+
+.features { background: var(--panel); border-block: 1px solid var(--line) }
+.feature { display: grid; grid-template-columns: 5fr 7fr; gap: 3rem; align-items: center; padding-top: 4rem; padding-bottom: 4rem }
+.feature + .feature { border-top: 1px solid var(--line) }
+.rest { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5rem 3rem; padding-top: 4rem; padding-bottom: 4rem }
+ul { margin: .9rem 0 0; padding-left: 1.2rem }
+li { margin-top: .45rem }
+li::marker { color: var(--edge) }
+.install { padding-bottom: 4rem }
+.helper { display: grid; grid-template-columns: 5fr 7fr; margin-top: 1.75rem; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+fieldset { min-width: 0; margin: 0; padding: 1.5rem; border: 0; border-right: 1px solid var(--line) }
+legend { float: left; width: 100%; padding: 0 0 .5rem; font-weight: 500 }
+label { clear: both; display: flex; gap: .7rem; align-items: baseline; padding: .55rem .7rem; margin: 0 -.7rem; border-radius: 8px; cursor: pointer }
+label:hover { background: var(--back) }
+label:has(:checked) { background: var(--back); font-weight: 500 }
+input { flex: none; width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--green); translate: 0 .12rem }
+.answers { min-width: 0; padding: 1.5rem }
+.answer p:first-child { margin-top: 0 }
+/* One answer for what is chosen. A browser that does not know :has() shows them all. */
+@supports selector(:has(*)) {
+  .answer { display: none }
+  .helper:has(#for-debian:checked) .debian, .helper:has(#for-other:checked) .other,
+  .helper:has(#for-alone:checked) .alone, .helper:has(#for-none:checked) .none { display: block }
+}
+h3 { margin: 2.5rem 0 0; font-size: 1.125rem; font-weight: 500 }
+.scroll { margin-top: .75rem; overflow-x: auto }
+table { width: 100%; border-collapse: collapse; font-size: .975rem }
+th, td { padding: .7rem 1rem .7rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; font-weight: 400 }
+thead th { color: var(--soft) }
+td:last-child { white-space: nowrap }
+.plans { background: var(--panel); border-top: 1px solid var(--line) }
+.plans section { padding-top: 4rem; padding-bottom: 4rem }
+ol { margin: 1.25rem 0 0; padding-left: 1.5rem; max-width: 46rem }
+ol li { padding-left: .4rem; margin-top: .6rem }
+strong { font-weight: 500 }
+pre { margin: .9rem 0 0; padding: .8rem; overflow-x: auto; background: var(--back); border-radius: 8px; font: .85rem/1.6 ui-monospace, "DejaVu Sans Mono", monospace }
+code { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: .92em }
+footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; font-size: .975rem }
+footer p { max-width: 48rem }
+@media (max-width: 52rem) {
+  .feature, .rest, .helper { grid-template-columns: minmax(0, 1fr) }
+  fieldset { border-right: 0; border-bottom: 1px solid var(--line) }
+  .feature { gap: 1.75rem; padding-top: 3rem; padding-bottom: 3rem }
+  .top { padding-top: 1.5rem; padding-bottom: 3rem }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">To the text</a>
+<header>
+  <div class="wide">
+    <span class="name"><img src="logo.webp" alt="" width="56" height="56">frakreader</span>
+    <nav aria-label="Parts of this page">
+      <a href="#features">What it does</a>
+      <a href="#install">Install</a>
+      <a href="#plans">Plans</a>
+      <a href="https://github.com/SourishManiyar/frakreader">Source</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="wide top">
+  <h1>An app for reading papers.</h1>
+  <p class="lead">frakreader shows you the theorem, equation or paper behind every reference, even in PDFs without links.</p>
+  <div class="get">
+    <a class="button" href="#install">Download 0.9</a>
+    <span class="soft">For Linux on 64-bit PCs. Free and open source. An early version, for trying out.</span>
+  </div>
+  <picture class="shot">
+      <source media="(max-width: 40rem) and (prefers-color-scheme: dark)" srcset="pictures/hover-dark-small.webp" width="1180" height="570">
+      <source media="(max-width: 40rem)" srcset="pictures/hover-light-small.webp" width="1180" height="570">
+      <source media="(prefers-color-scheme: dark)" srcset="pictures/hover-dark.webp">
+      <img src="pictures/hover-light.webp" width="1764" height="1284" alt="The cursor rests on “Lemma 2.5” in a proof. A box beside it shows the lemma with its formula, and the word “Inferred”.">
+    </picture>
+</section>
+
+<div class="features" id="features">
+  <section class="wide feature">
+    <div>
+      <h2>See it without going there</h2>
+      <p>Rest on “Theorem 3.2”, “(4.1)” or “[12]” and read it on the spot. A right click keeps it open while you read on.</p>
+    </div>
+    <picture class="shot">
+      <source media="(max-width: 40rem) and (prefers-color-scheme: dark)" srcset="pictures/box-dark-small.webp" width="1010" height="460">
+      <source media="(max-width: 40rem)" srcset="pictures/box-light-small.webp" width="1010" height="460">
+      <source media="(prefers-color-scheme: dark)" srcset="pictures/box-dark.webp">
+      <img src="pictures/box-light.webp" width="1344" height="984" loading="lazy" alt="A box with Proposition 2.3 stays open below the line that names it. It has buttons to go there and to pin it, and the words “Used twice” and “Needs”.">
+    </picture>
+  </section>
+  <section class="wide feature">
+    <div>
+      <h2>It works in papers without links</h2>
+      <p>frakreader finds the references by itself, and mends links of old arXiv papers that lead to the wrong place. What it has worked out says “Inferred”, and can be put right.</p>
+    </div>
+    <picture class="shot">
+      <source media="(max-width: 40rem) and (prefers-color-scheme: dark)" srcset="pictures/correct-dark-small.webp" width="1010" height="460">
+      <source media="(max-width: 40rem)" srcset="pictures/correct-light-small.webp" width="1010" height="460">
+      <source media="(prefers-color-scheme: dark)" srcset="pictures/correct-dark.webp">
+      <img src="pictures/correct-light.webp" width="1344" height="984" loading="lazy" alt="The menu of a box with an inferred reference: “Leads elsewhere…” and “This is no reference”.">
+    </picture>
+  </section>
+  <section class="wide feature">
+    <div>
+      <h2>What does this theorem rest on?</h2>
+      <p>The lemmas, formulas and papers that a proof names, as a list or a graph, and the other way round: where a result is used.</p>
+    </div>
+    <picture class="shot">
+      <source media="(max-width: 40rem) and (prefers-color-scheme: dark)" srcset="pictures/graph-dark-small.webp" width="750" height="510">
+      <source media="(max-width: 40rem)" srcset="pictures/graph-light-small.webp" width="750" height="510">
+      <source media="(prefers-color-scheme: dark)" srcset="pictures/graph-dark.webp">
+      <img src="pictures/graph-light.webp" width="1344" height="984" loading="lazy" alt="A graph. Arrows lead from Theorem 1.1 to Proposition 2.3, Lemma 2.2, Lemma 2.4 and a paper of Wilf, and on to Lemma 2.1 and a book of Horn and Johnson.">
+    </picture>
+  </section>
+  <section class="wide feature">
+    <div>
+      <h2>An outline, also where the PDF brings none</h2>
+      <p>frakreader makes one from the headings. Change it and save it into the PDF.</p>
+    </div>
+    <picture class="shot">
+      <source media="(max-width: 40rem) and (prefers-color-scheme: dark)" srcset="pictures/editor-dark-small.webp" width="640" height="700">
+      <source media="(max-width: 40rem)" srcset="pictures/editor-light-small.webp" width="640" height="700">
+      <source media="(prefers-color-scheme: dark)" srcset="pictures/editor-dark.webp">
+      <img src="pictures/editor-light.webp" width="1344" height="984" loading="lazy" alt="The outline of a paper in the editor beside the page, with fields for the title and the page of an entry, and buttons to apply or cancel.">
+    </picture>
+  </section>
+</div>
+
+<div class="wide rest">
+  <section>
+    <h2>And also</h2>
+    <ul>
+      <li>Highlights in five colours that other readers show</li>
+      <li>Results pinned beside the page</li>
+      <li>A dark mode that spares the eyes and keeps colours</li>
+      <li>Two papers side by side</li>
+      <li>Almost everything by keyboard</li>
+      <li>Back to where you were after each jump</li>
+      <li>Cited papers can be searched for on arXiv, Google Scholar and zbMATH</li>
+    </ul>
+  </section>
+  <section>
+    <h2>What it does not do</h2>
+    <ul>
+      <li>Scans without text. OCR is among the <a href="#plans">plans</a>.</li>
+      <li>Notes, forms and signatures</li>
+      <li>Windows and macOS</li>
+      <li>Work with a screen reader</li>
+    </ul>
+    <p>References are found by rules, and rules can be wrong.</p>
+  </section>
+  <section>
+    <h2>Light and private</h2>
+    <p>About 28 MB installed. No account, no advertising, and nothing is sent: it never goes online by itself. Your PDF is changed only when you ask for it.</p>
+  </section>
+  <section>
+    <h2>When something goes wrong</h2>
+    <p>Please <a href="https://github.com/SourishManiyar/frakreader/issues">report it</a>. Say what you did, and add the line that the settings show under “About”. It says nothing about your papers.</p>
+  </section>
+</div>
+
+<section class="wide install" id="install">
+  <h2>Install it</h2>
+  <p>You need a 64-bit PC with Linux from about 2020 or later (glibc 2.28), and a desktop with Wayland or X11.</p>
+  <div class="helper">
+    <fieldset>
+      <legend>What do you have?</legend>
+      <label><input type="radio" name="system" id="for-debian" checked> Ubuntu, Debian, Mint or a relative</label>
+      <label><input type="radio" name="system" id="for-other"> Fedora, openSUSE, Arch or another Linux</label>
+      <label><input type="radio" name="system" id="for-alone"> Any Linux, in the menu but without root</label>
+      <label><input type="radio" name="system" id="for-none"> Windows, macOS, or a PC with ARM</label>
+    </fieldset>
+    <div class="answers">
+      <div class="answer debian">
+        <p>Take the <strong>.deb</strong>. It puts frakreader into the menu, for everyone on the computer.</p>
+        <p><a class="button" href="https://github.com/SourishManiyar/frakreader/releases/download/v0.9/frakreader_0.9_amd64.deb">Download the .deb</a></p>
+        <pre tabindex="0"><code>sudo apt install ./frakreader_0.9_amd64.deb</code></pre>
+        <p>To remove it: <code>sudo apt remove frakreader</code></p>
+      </div>
+      <div class="answer other">
+        <p>Take the <strong>AppImage</strong>. It is one file that runs without installing.</p>
+        <p><a class="button" href="https://github.com/SourishManiyar/frakreader/releases/download/v0.9/frakreader-0.9-x86_64.AppImage">Download the AppImage</a></p>
+        <pre tabindex="0"><code>chmod +x frakreader-0.9-x86_64.AppImage
+./frakreader-0.9-x86_64.AppImage</code></pre>
+        <p>If it says that FUSE is missing, install <code>fuse3</code>. To remove it, delete the file.</p>
+      </div>
+      <div class="answer alone">
+        <p>Take the <strong>archive</strong>. It installs frakreader into your home, for you alone.</p>
+        <p><a class="button" href="https://github.com/SourishManiyar/frakreader/releases/download/v0.9/frakreader-0.9-x86_64.tar.gz">Download the archive</a></p>
+        <pre tabindex="0"><code>tar xf frakreader-0.9-x86_64.tar.gz
+frakreader-0.9-x86_64/install.sh</code></pre>
+        <p>To remove it, run <code>uninstall.sh</code>, which is beside it.</p>
+      </div>
+      <div class="answer none">
+        <p>There is <strong>no file</strong> for these yet. Windows and macOS are among the <a href="#plans">plans</a>.</p>
+        
+        
+      </div>
+    </div>
+  </div>
+  <h3 id="files">All files of version 0.9</h3>
+  <div class="scroll" tabindex="0" role="region" aria-labelledby="files">
+    <table>
+      <thead><tr><th scope="col">File</th><th scope="col">For</th><th scope="col">Size</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="https://github.com/SourishManiyar/frakreader/releases/download/v0.9/frakreader_0.9_amd64.deb">frakreader_0.9_amd64.deb</a></th><td>Ubuntu, Debian, Mint and relatives</td><td>10 MB</td></tr>
+        <tr><th scope="row"><a href="https://github.com/SourishManiyar/frakreader/releases/download/v0.9/frakreader-0.9-x86_64.AppImage">frakreader-0.9-x86_64.AppImage</a></th><td>Any Linux, without installing</td><td>12 MB</td></tr>
+        <tr><th scope="row"><a href="https://github.com/SourishManiyar/frakreader/releases/download/v0.9/frakreader-0.9-x86_64.tar.gz">frakreader-0.9-x86_64.tar.gz</a></th><td>Any Linux, installed for you alone</td><td>13 MB</td></tr>
+        <tr><th scope="row"><a href="https://github.com/SourishManiyar/frakreader/releases/download/v0.9/SHA256SUMS">SHA256SUMS</a></th><td>To check what you have downloaded</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>With <code>SHA256SUMS</code> beside a file, <code>sha256sum --check --ignore-missing SHA256SUMS</code> says whether it came whole. Other versions are on the page of the <a href="https://github.com/SourishManiyar/frakreader/releases">releases</a>. How to build it yourself is in the <a href="https://github.com/SourishManiyar/frakreader#install-it">README</a>.</p>
+</section>
+
+<div class="plans" id="plans">
+  <section class="wide">
+    <h2>Plans</h2>
+    <p>In this order, but without dates or promises.</p>
+    <ol>
+      <li><strong>Version 1.0,</strong> once 0.9 has been used for a while on more desktops and graphics cards.</li>
+      <li><strong>Plugins.</strong> Larger features come as separate programs, so that the app stays small for those who do not want them.</li>
+      <li><strong>Scans.</strong> OCR makes them searchable, and copies a formula as LaTeX.</li>
+      <li><strong>Your own papers.</strong> A cited paper opens from a folder on your computer, if you have it.</li>
+      <li><strong>DjVu,</strong> with the same previews and the same search.</li>
+      <li><strong>Questions to an AI about the paper,</strong> as a plugin for those who want it, also with a model on your own computer.</li>
+    </ol>
+    <h3>Later, in no order</h3>
+    <ul>
+      <li>Windows and macOS</li>
+      <li>Notes on highlights, and highlights as Markdown</li>
+      <li>A preview of “[12, Theorem 5]” from the paper that is cited</li>
+      <li>Where a symbol was defined</li>
+      <li>A library of your papers with a search through all of them</li>
+      <li>Pages without their margins</li>
+    </ul>
+  </section>
+</div>
+</main>
+
+<footer>
+  <div class="wide">
+    <p>frakreader is under the MIT or the Apache 2.0 license, as you choose. The pictures show version 0.9 with a paper that was written for them.</p>
+    <p class="soft">This page sets no cookies and counts nobody. Its fonts are Inter and Noto Serif, under the <a href="fonts/LICENSES.txt">SIL Open Font License</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
